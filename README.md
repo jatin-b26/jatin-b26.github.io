@@ -16,4 +16,4 @@ so Search Console can verify the property.
 ## Search Console
 
 `index.html` has the `google-site-verification` meta tag for
-`https://jatin-b26.github.io/`. Don't delete it or verification breaks.
+`https://jatin-b26.github.io/`. Search Console needs it to keep the site verified.

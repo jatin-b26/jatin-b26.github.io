@@ -526,7 +526,7 @@
       <div class="grid gap-8 lg:grid-cols-[0.85fr_1.15fr]">
         <div class="text-left">
           <h2 class="mb-3 text-3xl font-bold tracking-tight">Is the bot awake?</h2>
-          <p class="max-w-[40ch] text-muted-foreground">Public heartbeat only: a state word and when the last check succeeded.</p>
+          <p class="max-w-[40ch] text-muted-foreground">Public heartbeat only: the server checks in with healthchecks.io every 5 minutes.</p>
         </div>
 
         <div class="rb-card p-6 text-left">
@@ -731,7 +731,10 @@
       stateEl.textContent = pretty;
       if (navLabel) navLabel.textContent = pretty;
     }
-    if (state === "operational" && lastOk) {
+    if (state === "operational" && !lastOk) {
+      freshEl.textContent = "live check";
+      copyEl.textContent = "The server checked in with healthchecks.io within the last 5 minutes.";
+    } else if (state === "operational" && lastOk) {
       freshEl.textContent = ageText(lastOk);
       copyEl.textContent = "Last healthy check: " + ageText(lastOk) + ".";
     } else if (state === "coming_online") {
@@ -739,17 +742,24 @@
       copyEl.innerHTML = 'Automated checks are not public yet. When they land, this chip will read <span class="font-mono text-xs">operational, verified Ns ago</span> from a small status file.';
     } else {
       freshEl.textContent = lastOk ? ageText(lastOk) : "awaiting recovery";
-      copyEl.textContent = "The status file currently reports \"" + pretty + "\". Details stay off this page.";
+      copyEl.textContent = state === "degraded"
+        ? "The server's last check-in is overdue. It may be restarting."
+        : "The server has stopped checking in. Reminders are paused until it is back.";
     }
   }
 
   function poll() {
-    fetch("status.json", { cache: "no-store" })
+    fetch("https://healthchecks.io/badge/890c69e5-c8fb-4986-969c-b1ef84/J6xdGpTO-2.json", { cache: "no-store" })
       .then(function (r) {
         if (!r.ok) throw new Error("bad status");
         return r.json();
       })
-      .then(function (j) { renderStatus(j, true); })
+      .then(function (j) {
+        var map = { up: "operational", late: "degraded", down: "down" };
+        var st = j && map[j.status];
+        if (!st) throw new Error("unknown status");
+        renderStatus({ state: st, last_ok: null }, true);
+      })
       .catch(function () { renderStatus(null, false); });
   }
 
